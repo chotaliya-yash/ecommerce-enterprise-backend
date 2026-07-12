@@ -1,17 +1,17 @@
-package com.example.ecommerce.model;
+    package com.example.ecommerce.model;
 
 import com.example.ecommerce.model.type.Role;
 import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.stream.Collectors;
 
+@EnableCaching
 @Entity
 @Table(name = "users") // "user" is a reserved keyword in many SQL databases
 @Data
