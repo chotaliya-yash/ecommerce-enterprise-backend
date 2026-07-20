@@ -7,10 +7,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class LoginResposeDto {
     String token;
-    Long id;
+    String role;
 
-    public LoginResposeDto(String token, Long id) {
+    public LoginResposeDto(String token, String role) {
         this.token = token;
-        this.id = id;
+        this.role = role;
     }
 }

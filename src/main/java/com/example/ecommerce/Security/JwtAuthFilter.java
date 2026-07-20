@@ -45,7 +45,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String username = authUtil.getUsernameFromToken(Token);
 
             if(SecurityContextHolder.getContext().getAuthentication() == null && username != null){
-                User user = userRepository.findByUsername(username).orElseThrow();
+                User user = (User) userRepository.findByUsername(username).orElseThrow();
 
                 UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken =
                         new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());

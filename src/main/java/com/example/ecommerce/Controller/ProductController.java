@@ -3,8 +3,10 @@ package com.example.ecommerce.Controller;
 import com.example.ecommerce.Repo.CategoryRepository;
 import com.example.ecommerce.Repo.ProductRepository;
 import com.example.ecommerce.Service.ProductService;
+import com.example.ecommerce.dto.ProductDTO;
 import com.example.ecommerce.model.Category;
 import com.example.ecommerce.model.Product;
+import com.example.ecommerce.model.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -15,7 +17,12 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.lang.module.Configuration;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @CrossOrigin(origins = "http://localhost:5173")
@@ -32,26 +39,13 @@ public class ProductController {
     private ProductService productService;
 
     @GetMapping("/")
-    public ResponseEntity<List<Product>> getAllProducts() {
+    public ResponseEntity<List<ProductDTO>> getAllProducts() {
         List<Product> products = productRepository.findAll();
-        return ResponseEntity.ok(products);
-    }
 
+        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        List<ProductDTO> productDTOS = productService.prepareProduct(user , products);
 
-    @GetMapping("/testapi")
-    public ResponseEntity<Product> gettest(){
-        Category category = categoryRepository.findByName("Apparel & Fashion");
-
-        Product p = Product.builder()
-                .name("watch")
-                .price(25.69)
-                .stock(15)
-                .description("bhvjbscjhvsdbvjvd")
-                .color("black")
-                .size("15inch")
-                .category(category) // Expects Category object instance
-                .build();
-        return ResponseEntity.ok(p);
+        return ResponseEntity.ok(productDTOS);
     }
 
     // 2. GET SINGLE PRODUCT DETAILS (Public)
@@ -101,8 +95,7 @@ public class ProductController {
     @PreAuthorize("hasAnyRole('SUPERVISOR', 'MANAGER')")
     public ResponseEntity<Product> updateProduct(@PathVariable Long id,
                                                  @RequestPart("product") Product product,
-                                                 @RequestPart("imageFile") MultipartFile multipartFile) throws IOException {
-
+                                                 @RequestPart(value = "imageFile", required = false) MultipartFile multipartFile) throws IOException {
         Product updatedProduct = productService.updateProduct(id , product , multipartFile);
         return ResponseEntity.ok(updatedProduct);
     }

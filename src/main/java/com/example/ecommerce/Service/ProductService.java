@@ -1,9 +1,11 @@
 package com.example.ecommerce.Service;
 
+import com.example.ecommerce.Repo.CartRepository;
 import com.example.ecommerce.Repo.CategoryRepository;
 import com.example.ecommerce.Repo.ProductRepository;
-import com.example.ecommerce.model.Category;
-import com.example.ecommerce.model.Product;
+import com.example.ecommerce.dto.ProductDTO;
+import com.example.ecommerce.model.*;
+import com.example.ecommerce.model.type.Role;
 import jakarta.transaction.Transactional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,13 +15,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class ProductService {
 
     @Autowired
     private ProductRepository productRepository;
+
+    @Autowired
+    private CartService cartService;
+
+    @Autowired
+    private CartRepository cartRepository;
 
     @Autowired
     private CategoryRepository categoryRepository;
@@ -55,6 +67,7 @@ public class ProductService {
                 .imageData(imageFile.getBytes())
                 .imageName(imageFile.getOriginalFilename())
                 .contentType(imageFile.getContentType())
+                .brand(product.getBrand())
                 .build();
 
         Product savedProduct = productRepository.save(p);
@@ -90,10 +103,10 @@ public class ProductService {
         product.setName(productDetails.getName());
         product.setPrice(productDetails.getPrice());
         product.setDescription(productDetails.getDescription());
-        product.setStock(productDetails.getStock());
         product.setColor(productDetails.getColor());
         product.setSize(productDetails.getSize());
         product.setAvailable(productDetails.getAvailable());
+        product.setBrand(productDetails.getBrand());
         product.setCategory(category);
 
         product.setCategoryName(productDetails.getCategoryName());
@@ -104,5 +117,74 @@ public class ProductService {
         }
 
         return productRepository.save(product);
+    }
+
+    @Transactional
+    public List<ProductDTO> prepareProduct(User user, List<Product> products) {
+        // 1. Safe Role Check (comparing enums directly is safer than .name() == .name())
+        boolean isCustomer = user != null && user.getRole() == Role.CUSTOMERS;
+
+        // 2. Create a lookup map of ProductId -> CartItem for O(1) access
+        Map<Long, CartItem> cartItemMap = new HashMap<>();
+
+        if (isCustomer) {
+            try {
+                // Using getCart(user) which handles user mapping safely
+                Cart cart = cartRepository.findByUser(user).orElse(null);
+                if (cart != null && cart.getCartItems() != null) {
+                    cartItemMap = cart.getCartItems()
+                            .stream().collect(Collectors.toMap(
+                                    item -> item.getProduct().getId(),
+                                    item -> item,
+                                    (existing, replacement) -> existing // Handle duplicates safely
+                            ));
+                }
+            } catch (Exception e) {
+                System.out.println("No active cart found to merge: " + e.getMessage());
+            }
+        }
+
+        // Effectively final map for lambda stream access
+        final Map<Long, CartItem> finalCartItemMap = cartItemMap;
+
+        // 3. Map products directly and merge cart details on the fly
+        return products.stream()
+                .map(product -> {
+                    // Check if this product is currently in the customer's cart
+                    CartItem matchedCartItem = finalCartItemMap.get(product.getId());
+
+                    return ProductDTO.builder()
+                            .id(product.getId())
+                            .name(product.getName())
+                            .price(product.getPrice())
+                            .description(product.getDescription())
+                            .stock(product.getStock())
+                            .color(product.getColor())
+                            .size(product.getSize())
+                            .category(product.getCategoryName())
+                            .available(product.getAvailable())
+                            .brand(product.getBrand())
+                            .cartItem(matchedCartItem != null ? matchedCartItem.getId() : null)
+                            .quantity(matchedCartItem != null ? matchedCartItem.getQuantity() : null)
+                            .build();
+                })
+                .toList();
+    }
+
+    public List<ProductDTO> prepareProduct(List<Product> products) {
+        return products.stream()
+                .map(product -> ProductDTO.builder()
+                        .id(product.getId())
+                        .name(product.getName())
+                        .price(product.getPrice())
+                        .description(product.getDescription())
+                        .stock(product.getStock())
+                        .color(product.getColor())
+                        .size(product.getSize())
+                        .category(product.getCategoryName()) // Assumes getCategoryName() returns a String/Object mapped in DTO
+                        .available(product.getAvailable())
+                        .brand(product.getBrand())
+                        .build())
+                .toList();
     }
 }

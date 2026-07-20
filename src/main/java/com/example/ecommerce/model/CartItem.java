@@ -1,5 +1,6 @@
 package com.example.ecommerce.model;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
@@ -8,7 +9,6 @@ import lombok.*;
 @Table(name = "cart_items")
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 public class CartItem {
 
     @Id
@@ -17,17 +17,14 @@ public class CartItem {
 
     @ManyToOne
     @JoinColumn(name = "cart_id", nullable = false)
-    @JsonIgnore // Prevents JSON recursive rendering loops
+    @JsonIgnore
+    @JsonBackReference
     private Cart cart;
 
     @ManyToOne
     @JoinColumn(name = "product_id", nullable = false)
-    private Product product; // Links to the master product record
+    private Product product;
 
     @Column(nullable = false)
     private Integer quantity = 1;
-
-    private String color;
-
-    private String size;
 }

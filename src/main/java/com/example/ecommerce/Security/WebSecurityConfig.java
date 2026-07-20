@@ -1,6 +1,7 @@
 package com.example.ecommerce.Security;
 
 
+import com.example.ecommerce.model.type.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -48,6 +49,8 @@ public class WebSecurityConfig {
                 .sessionManagement(
                         sessionConfig -> sessionConfig.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/user/card/**").hasRole("CUSTOMERS")
+                        .requestMatchers("/api/employee/**").hasRole("SUPERVISOR")
                         .requestMatchers("/auth/**").permitAll()
                         .anyRequest()
                         .authenticated()

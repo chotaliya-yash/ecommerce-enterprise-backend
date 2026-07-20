@@ -4,9 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.cache.annotation.EnableCaching;
 
-@EnableCaching
 @Entity
 @Table(name = "products")
 @Data
@@ -26,6 +24,9 @@ public class Product {
 
     @Column(nullable = false)
     private Double price;
+
+    @Column(nullable = false, columnDefinition = "VARCHAR(255) DEFAULT 'Generic'")
+    private String brand;
 
     @Column(columnDefinition = "TEXT")
     private String description;
@@ -49,10 +50,10 @@ public class Product {
 
     @ManyToOne
     @JoinColumn(name = "category_id", nullable = false)
-    @JsonIgnore // 1. Hide the full object from the JSON output
+    @JsonIgnore
     private Category category;
 
-    @JsonGetter("category") // 2. Replace it with this custom property string
+    @JsonGetter("category")
     public String getCategoryName() {
         return this.category != null ? this.category.getName() : null;
     }

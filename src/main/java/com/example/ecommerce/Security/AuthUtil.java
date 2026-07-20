@@ -27,7 +27,7 @@ public class AuthUtil {
                 .claim("userId", user.getUsername())
                 .issuedAt(new Date())
                 .signWith(getSecretKey())
-                .expiration(new Date(System.currentTimeMillis() + 1000*60*10*15))
+                .expiration(new Date(System.currentTimeMillis() + 1000*60*60*5))
                 .compact();
     }
 

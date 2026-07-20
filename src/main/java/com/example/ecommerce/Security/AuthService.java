@@ -40,12 +40,13 @@ public class AuthService {
         );
         User user = ( User ) authentication.getPrincipal();
         String Token = authUtil.generateAccessToken(user);
-        return new LoginResposeDto(Token , user.getId());
+        String Role = user.getRole().name();
+        return new LoginResposeDto(Token , Role);
     }
 
     @Transactional
     public SignupResposeDto Signup(SignupRequestDto signupRequestDto) throws IllegalAccessException {
-        User user = userRepository.findByUsername(signupRequestDto.getUsername()).orElse(null);
+        User user = (User) userRepository.findByUsername(signupRequestDto.getUsername()).orElse(null);
 
         if(user != null) throw new IllegalAccessException("User already exists");
 
