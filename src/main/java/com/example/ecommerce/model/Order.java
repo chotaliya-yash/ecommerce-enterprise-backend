@@ -1,4 +1,6 @@
 package com.example.ecommerce.model;
+
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -6,17 +8,24 @@ import java.util.List;
 
 @Entity
 @Table(name = "orders")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class Order {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    @JsonBackReference
+    private User user;
+
     @Column(nullable = false)
-    private String name; // Shipping contact name
+    private String name;
 
     @Column(nullable = false)
     private String phone;
@@ -30,14 +39,26 @@ public class Order {
     @Column(nullable = false)
     private String address;
 
+    @Column(nullable = false)
+    private String city;
+
+    @Column(nullable = false)
+    private String state;
+
+    @Column(nullable = false)
+    private Double shippingCost;
+
+    @Column(nullable = false)
     private LocalDateTime date = LocalDateTime.now();
 
-    private String paymentStatus; // e.g., PENDING, PAID, FAILED
+    @Column(nullable = false,  columnDefinition = "VARCHAR(255) DEFAULT 'Processing'")
+    private String status;
 
-    // Maps the ITEM_LIST breakdown requirement
-    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    // Mapped by the 'order' field inside the Payment entity
+    @OneToOne(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private Payment payment;
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> orderItems;
 
-    @OneToOne(mappedBy = "order", cascade = CascadeType.ALL)
-    private Invoice invoice;
 }

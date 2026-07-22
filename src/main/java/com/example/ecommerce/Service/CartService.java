@@ -3,6 +3,7 @@ package com.example.ecommerce.Service;
 import com.example.ecommerce.Repo.CartItemRepository;
 import com.example.ecommerce.Repo.CartRepository;
 import com.example.ecommerce.Repo.ProductRepository;
+import com.example.ecommerce.dto.AddToCartRequestDTO;
 import com.example.ecommerce.dto.ProductDTO;
 import com.example.ecommerce.model.Cart;
 import com.example.ecommerce.model.CartItem;
@@ -32,11 +33,13 @@ public class CartService {
     private ProductRepository productRepository;
 
     @Transactional
-    public CartItem cartInsert(User user, CartItem inputCartItem) {
-        Product product = productRepository.findById(inputCartItem.getProduct().getId())
+    public CartItem cartInsert(User user, AddToCartRequestDTO request) {
+        // 1. Fetch Product
+        Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new RuntimeException("Product not found!"));
 
-        Cart cart = cartRepository.findByUser(user) // Or findById(user.getId()) if sharing PKs
+        // 2. Fetch or create Cart
+        Cart cart = cartRepository.findByUser(user)
                 .orElseGet(() -> {
                     Cart newCart = new Cart();
                     newCart.setUser(user);
@@ -48,20 +51,25 @@ public class CartService {
                 .filter(item -> item.getProduct().getId().equals(product.getId()))
                 .findFirst();
 
+        CartItem targetItem;
+
         if (existingItemOpt.isPresent()) {
-            CartItem existingItem = existingItemOpt.get();
-            existingItem.setQuantity(existingItem.getQuantity() + inputCartItem.getQuantity());
+            targetItem = existingItemOpt.get();
+            targetItem.setQuantity(targetItem.getQuantity() + request.getQuantity());
         } else {
-            inputCartItem.setProduct(product);
-            inputCartItem.setCart(cart);
-            cart.getCartItems().add(inputCartItem);
+            targetItem = new CartItem();
+            targetItem.setProduct(product);
+            targetItem.setCart(cart);
+            targetItem.setQuantity(request.getQuantity());
+
+            cart.getCartItems().add(targetItem);
         }
 
+        // Saving parent cart cascades save/update to items
         Cart savedCart = cartRepository.save(cart);
 
-        return savedCart.getCartItems()
-                .stream()
-                .filter(cartItem -> cartItem.getProduct().getId().equals(product.getId()))
+        return savedCart.getCartItems().stream()
+                .filter(item -> item.getProduct().getId().equals(product.getId()))
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("Failed to retrieve the saved cart item."));
     }

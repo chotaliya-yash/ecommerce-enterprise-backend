@@ -2,10 +2,12 @@ package com.example.ecommerce.Controller;
 
 import com.example.ecommerce.Security.AuthService;
 import com.example.ecommerce.Service.CartService;
+import com.example.ecommerce.Service.OrderService;
 import com.example.ecommerce.Service.UserService;
 import com.example.ecommerce.dto.*;
 import com.example.ecommerce.model.Cart;
 import com.example.ecommerce.model.CartItem;
+import com.example.ecommerce.model.Order;
 import com.example.ecommerce.model.User;
 import com.example.ecommerce.model.type.Role;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +31,9 @@ public class UserController {
     @Autowired
     private CartService cartService;
 
+    @Autowired
+    private OrderService orderService;
+
 //    @GetMapping("/profile")
 //    @PreAuthorize("Role('CUSTOMERS')")
 //    public ResponseEntity<UserDTO> Profile(@AuthenticationPrincipal User loggedInUser) {
@@ -44,6 +49,21 @@ public class UserController {
 //       UserDTO userDTO = userService.getProfile(loggedInUser);
 //        return ResponseEntity.ok(userDTO);
 //    }
+
+    @GetMapping("/orderuserdetails")
+    @PreAuthorize("hasRole('CUSTOMERS')")
+    public ResponseEntity<UserDetailsForOrderDTO> getDetailforOrder(@AuthenticationPrincipal User user){
+        UserDetailsForOrderDTO userDetailsForOrderDTO = UserDetailsForOrderDTO.builder()
+                .name(user.getUsername())
+                .phone(user.getPhone())
+                .address(user.getAddress())
+                .email(user.getEmail())
+                .build();
+
+        return ResponseEntity.ok(userDetailsForOrderDTO);
+    }
+
+    // cart
 
     @GetMapping("/cart")
     @PreAuthorize("hasRole('CUSTOMERS')")
@@ -61,9 +81,11 @@ public class UserController {
     @PostMapping("/cart/add")
     @PreAuthorize("hasRole('CUSTOMERS')")
     public ResponseEntity<Long> cartCreate(@AuthenticationPrincipal User user,
-                                           @RequestBody CartItem cartItem) {
-        System.out.println("Add to cart: User ID -> " + user.getId() + " | Product -> " + cartItem.getProduct().getId());
-        CartItem saveCartItem = cartService.cartInsert(user, cartItem);
+                                           @RequestBody AddToCartRequestDTO request) {
+        System.out.println("Add to cart: User ID -> " + user.getId() + " | Product -> " + request.getProductId());
+
+        CartItem saveCartItem = cartService.cartInsert(user, request);
+
         System.out.println("Saved CartItem ID -> " + saveCartItem.getId());
         return ResponseEntity.ok(saveCartItem.getId());
     }
@@ -85,5 +107,32 @@ public class UserController {
     public ResponseEntity<?> cartDelete(@PathVariable Long itemId) {
         System.out.println("Deleting CartItem ID -> " + itemId);
         return ResponseEntity.ok(cartService.CartItemDelete(itemId));
+    }
+
+    // order
+
+    @GetMapping("/order")
+    @PreAuthorize("hasRole('CUSTOMERS')")
+    public ResponseEntity<List<OrderResponeDTO>> getOrder(@AuthenticationPrincipal User user){
+
+        List<Order> orders = orderService.getOrdersForUser(user);
+
+        if(orders != null){
+            System.out.println("preper order step");
+            List<OrderResponeDTO> preperOrders = orderService.prepareOrder(orders);
+            return ResponseEntity.ok(preperOrders);
+        }
+
+        return ResponseEntity.notFound().build();
+    }
+
+    @PostMapping("/order")
+    @PreAuthorize("hasRole('CUSTOMERS')")
+    public ResponseEntity<?> createOrder(@AuthenticationPrincipal User user,
+                                         @RequestBody OrderRequestDTO orderRequest) { // 2. Single wrapper DTO
+
+        Order order = orderService.createOrder(user,orderRequest);
+
+        return ResponseEntity.ok("Order placed successfully!");
     }
 }

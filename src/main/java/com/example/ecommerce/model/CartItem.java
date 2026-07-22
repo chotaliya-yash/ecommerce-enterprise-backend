@@ -8,7 +8,11 @@ import lombok.*;
 @Entity
 @Table(name = "cart_items")
 @Data
-@NoArgsConstructor
+@RequiredArgsConstructor
+@AllArgsConstructor
+@Builder
+@Getter
+@Setter
 public class CartItem {
 
     @Id
@@ -21,7 +25,7 @@ public class CartItem {
     @JsonBackReference
     private Cart cart;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 

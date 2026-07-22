@@ -33,7 +33,7 @@ public class Product {
 
     @Lob
     @Column(name = "image_data")
-    @Basic(fetch = FetchType.EAGER)
+    @Basic(fetch = FetchType.LAZY)
     private byte[] imageData;
 
     private String contentType;

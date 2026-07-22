@@ -5,6 +5,8 @@ import lombok.*;
 @Data
 @Setter
 @Getter
+@NoArgsConstructor
+@AllArgsConstructor
 @Builder
 public class ProductDTO {
     private Long id;
@@ -19,5 +21,4 @@ public class ProductDTO {
     private String brand;
     private Long cartItem;
     private Integer quantity;
-
 }

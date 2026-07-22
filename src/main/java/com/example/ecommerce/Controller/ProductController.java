@@ -3,8 +3,8 @@ package com.example.ecommerce.Controller;
 import com.example.ecommerce.Repo.CategoryRepository;
 import com.example.ecommerce.Repo.ProductRepository;
 import com.example.ecommerce.Service.ProductService;
+import com.example.ecommerce.dto.AddStockDTO;
 import com.example.ecommerce.dto.ProductDTO;
-import com.example.ecommerce.model.Category;
 import com.example.ecommerce.model.Product;
 import com.example.ecommerce.model.User;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,12 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.lang.module.Configuration;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @RestController
 @CrossOrigin(origins = "http://localhost:5173")
@@ -87,6 +82,16 @@ public class ProductController {
          Product saveProductDetails = (Product) productService.saveProduct(product , multipartFile);
          return new ResponseEntity<>(saveProductDetails, HttpStatus.CREATED);
 
+    }
+
+    @PatchMapping("/{id}/add-stock")
+    @PreAuthorize("hasAnyRole('SUPERVISOR', 'MANAGER')")
+    public ResponseEntity<Product> addStock(
+            @PathVariable Long id,
+            @RequestBody AddStockDTO request) {
+        System.out.println("product id "+id +" add stock " + request.getQuantityToAdd());
+        Product updatedProduct = productService.addStock(id, request.getQuantityToAdd());
+        return ResponseEntity.ok(updatedProduct);
     }
 
     // 4. UPDATE PRODUCT (Restricted to Internal staff)

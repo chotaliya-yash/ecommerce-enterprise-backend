@@ -187,4 +187,20 @@ public class ProductService {
                         .build())
                 .toList();
     }
+
+    @Transactional
+    public Product addStock(Long productId, Integer quantityToAdd) {
+        if (quantityToAdd == null || quantityToAdd <= 0) {
+            throw new IllegalArgumentException("Quantity to add must be greater than zero.");
+        }
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new RuntimeException("Product not found with ID: " + productId));
+
+        // Increment existing stock
+        int currentStock = product.getStock() != null ? product.getStock() : 0;
+        product.setStock(currentStock + quantityToAdd);
+
+        return productRepository.save(product);
+    }
 }
