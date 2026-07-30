@@ -3,23 +3,17 @@ package com.example.ecommerce.Controller;
 import com.example.ecommerce.Security.AuthService;
 import com.example.ecommerce.Service.CartService;
 import com.example.ecommerce.Service.OrderService;
+import com.example.ecommerce.Service.ProductService;
 import com.example.ecommerce.Service.UserService;
 import com.example.ecommerce.dto.*;
-import com.example.ecommerce.model.Cart;
-import com.example.ecommerce.model.CartItem;
-import com.example.ecommerce.model.Order;
-import com.example.ecommerce.model.User;
-import com.example.ecommerce.model.type.Role;
+import com.example.ecommerce.model.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/user")
@@ -33,6 +27,9 @@ public class UserController {
 
     @Autowired
     private OrderService orderService;
+
+    @Autowired
+    private ProductService productService;
 
 //    @GetMapping("/profile")
 //    @PreAuthorize("Role('CUSTOMERS')")
@@ -97,7 +94,7 @@ public class UserController {
     public ResponseEntity<?> cartUpdate(@PathVariable Long itemId,
                                         @PathVariable int quantity) {
         System.out.println("Updating CartItem ID -> " + itemId + " to quantity -> " + quantity);
-        return ResponseEntity.ok(cartService.updateCartItemQuantity(itemId, quantity));
+        return cartService.updateCartItemQuantity(itemId, quantity);
     }
 
     // 3. DELETE -> http://localhost:8080/api/user/cart/items/{itemId}
@@ -134,5 +131,25 @@ public class UserController {
         Order order = orderService.createOrder(user,orderRequest);
 
         return ResponseEntity.ok("Order placed successfully!");
+    }
+
+    @GetMapping("/product/{id}")
+    @PreAuthorize("hasRole('CUSTOMERS')")
+    public ResponseEntity<ProductDTO> getFindProduct(@AuthenticationPrincipal User user,
+                                                     @PathVariable Long id) {
+        // 1. Fetch the single product
+        Product product = productService.getProductById(id);
+
+        // 2. Prepare the product list safely (wrapping the single product in a list)
+        List<Product> singleProductList = Collections.singletonList(product);
+        List<ProductDTO> productDTOList = productService.prepareProduct(user, singleProductList);
+
+        // 3. Extract the DTO or return a 404 if not found/empty
+        if (productDTOList == null || productDTOList.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        // 4. Return the first element wrapped in ResponseEntity.ok()
+        return ResponseEntity.ok(productDTOList.get(0));
     }
 }

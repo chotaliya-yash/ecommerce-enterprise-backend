@@ -1,8 +1,11 @@
 package com.example.ecommerce.model;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "payments")
@@ -28,6 +31,9 @@ public class Payment {
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "order_id", nullable = false)
-    @JsonIgnore // Prevents infinite JSON serialization loops
+    @JsonBackReference
     private Order order;
+
+    @Column(nullable = false)
+    private LocalDateTime date = LocalDateTime.now();
 }

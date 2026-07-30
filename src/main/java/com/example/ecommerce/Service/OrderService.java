@@ -8,7 +8,7 @@ import com.example.ecommerce.dto.*;
 import com.example.ecommerce.model.*;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -31,11 +31,9 @@ public class OrderService {
 
     @Transactional
     public Order createOrder(User user, OrderRequestDTO orderRequest) {
-        // 1. Extract shipping & item data
         ShippingAddressDTO shipping = orderRequest.getShippingAddressDTO();
         List<ProductDTO> items = orderRequest.getProductDTO();
 
-        // 2. Batch fetch products (Step 2 & 3 from previous answer)
         List<Long> productIds = items.stream().map(ProductDTO::getId).toList();
         List<Product> products = productRepository.findAllById(productIds);
 
@@ -46,11 +44,6 @@ public class OrderService {
         Map<Long, Product> productMap = products.stream()
                 .collect(Collectors.toMap(Product::getId, Function.identity()));
 
-        // -------------------------------------------------------------
-        // STEP 4: Process items, deduct stock, & create OrderItem records
-        // -------------------------------------------------------------
-
-        // Create parent Order
         Order order = new Order();
         order.setUser(user);
         order.setName(shipping.getName());
@@ -61,22 +54,19 @@ public class OrderService {
         order.setState(shipping.getState());
         order.setAmount(shipping.getAmount());
         order.setShippingCost(shipping.getShippingCost());
-        order.setStatus("Processing");
+        order.setStatus("PROCESSING");
 
         List<OrderItem> orderItems = new ArrayList<>();
 
         for (ProductDTO item : items) {
             Product product = productMap.get(item.getId());
 
-            // Check stock availability
             if (product.getStock() < item.getQuantity()) {
                 throw new RuntimeException("Insufficient stock for product: " + product.getName());
             }
 
-            // Deduct inventory stock
             product.setStock(product.getStock() - item.getQuantity());
 
-            // Create child OrderItem entity
             OrderItem orderItem = new OrderItem();
             orderItem.setOrder(order);
             orderItem.setProduct(product);
@@ -87,7 +77,6 @@ public class OrderService {
 
         order.setOrderItems(orderItems);
 
-        // Create Payment Record
         Payment payment = new Payment();
         payment.setOrder(order);
         payment.setTransactionID("TXN-" + UUID.randomUUID().toString().substring(0, 15).toUpperCase());
@@ -99,19 +88,16 @@ public class OrderService {
 
         order.setPayment(payment);
 
-        // remove from cart
         List<Long> cartItemIds = items.stream()
                 .map(ProductDTO::getCartItem) // Assuming getCartItem() returns the CartItem ID (Long)
                 .filter(Objects::nonNull)      // Safety check to ignore null values
                 .toList();
 
         if (!cartItemIds.isEmpty()) {
-            // Option A: Direct database bulk deletion by ID (Recommended)
             cartItemRepository.deleteAllByIdInBatch(cartItemIds);
         }
 
 
-        // Save Order (CascadeType.ALL will save OrderItems and Payment automatically)
         return orderRepository.save(order);
 
     }
@@ -141,6 +127,7 @@ public class OrderService {
                                 .map(orderItem -> OrderItemforProductDTO.builder()
                                         .id(orderItem.getProduct().getId())
                                         .name(orderItem.getProduct().getName())
+                                        .size(orderItem.getProduct().getSize())
                                         .category(orderItem.getProduct().getCategory().getName())
                                         .price(orderItem.getPriceAtPurchase())
                                         .brand(orderItem.getProduct().getBrand())
@@ -149,5 +136,92 @@ public class OrderService {
                                 .toList())
                         .build())
                 .toList();
+    }
+
+    @Transactional
+    public List<Order> getOrderByStatus(String status , Pageable pageable) {
+        List<Order> orders = orderRepository.findByStatus(status, pageable);
+        return orders;
+    }
+
+    @Transactional
+    public List<OrderResponeDTO> prepareOrderWithMaskforPACKAGEWORKERS(List<Order> orders) {
+        return orders.stream()
+                .map(order -> OrderResponeDTO.builder()
+                        .Id(order.getId())
+                        .name(maskName(order.getName()))
+                        .phone("xxxxx"+order.getPhone().substring(5))
+                        .city(order.getCity())
+                        .state(order.getState())
+                        .paymentStatus(order.getPayment().getPaymentStatus())
+                        .amount(order.getAmount())
+                        .status(order.getStatus())
+                        .dateTime(order.getDate())
+                        .items(order.getOrderItems().stream()
+                                .map(orderItem -> OrderItemforProductDTO.builder()
+                                        .id(orderItem.getProduct().getId())
+                                        .name(orderItem.getProduct().getName())
+                                        .size(orderItem.getProduct().getSize())
+                                        .category(orderItem.getProduct().getCategory().getName())
+                                        .price(orderItem.getPriceAtPurchase())
+                                        .brand(orderItem.getProduct().getBrand())
+                                        .quantity(orderItem.getQuantity())
+                                        .build())
+                                .toList())
+                        .build())
+                .toList();
+    }
+
+    public String maskName(String name){
+        Integer l = name.length();
+        String str = "";
+        for(Integer i=0 ; i<=l/2 ; i++){
+            str += "*";
+        }
+        return name.substring(0, l/2)+str;
+    }
+
+    @Transactional
+    public Order updateStatus(Long id, String status) {
+        Order order = orderRepository.findById(id).orElseThrow(() -> new RuntimeException("order is not Found!"));
+
+        if("DELIVERED".equals(status) && !order.getPayment().getPaymentStatus().equals("PAID"))
+        {
+            order.getPayment().setPaymentStatus("PAID");
+        }
+        order.setStatus(status);
+
+        return orderRepository.save(order);
+    }
+
+    @Transactional
+    public List<Object[]> getOrderStatusCount() {
+        List<Object[]> results = orderRepository.countOrdersByAllStatuses();
+        for (Object[] row : results) {
+            String status = (String) row[0];
+            Long count = (Long) row[1];
+
+            System.out.println("Status: " + status + ", Count: " + count);
+        }
+        return results;
+    }
+
+    @Transactional
+    public Order findOrder(Long orderId) {
+        return orderRepository.findById(orderId).orElseThrow(() -> new RuntimeException("Order not Found!"));
+    }
+
+    @Transactional
+    public OrderDeliveryResponeDto prepareOrderforDelivery(Order order){
+        return OrderDeliveryResponeDto.builder()
+                .id(order.getId())
+                .name(order.getName())
+                .phone(order.getPhone())
+                .address(order.getAddress() +  ", " + order.getCity() + ", " + order.getState())
+                .amount(order.getAmount())
+                .paymentStatus(order.getPayment().getPaymentStatus())
+                .paymentMethod(order.getPayment().getPaymentMethod())
+                .orderStatus(order.getStatus())
+                .build();
     }
 }

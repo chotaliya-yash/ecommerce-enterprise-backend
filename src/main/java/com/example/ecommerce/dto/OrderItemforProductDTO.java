@@ -14,5 +14,6 @@ public class OrderItemforProductDTO {
     private Double price;
     private String category;
     private String brand;
+    private String size;
     private Integer quantity;
 }

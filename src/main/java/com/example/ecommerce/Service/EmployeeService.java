@@ -52,7 +52,7 @@ public class EmployeeService {
                 .position(employeeRequestDTO.getPosition())
                 .build();
 
-        User saveUser = (User) userRepository.save(user);
+        User saveUser = userRepository.save(user);
 
         return saveUser;
     }
@@ -60,11 +60,11 @@ public class EmployeeService {
     @Transactional
     public List<EmployeeResponeDTO> employeesDetails() {
 
-        List<String> roles = new ArrayList<>(List.of("SUPERVISOR", "MANAGER", "CASHIER", "ACCOUNTANT"));
+        List<String> roles = new ArrayList<>(List.of("SUPERVISOR", "MANAGER", "PACKAGEWORKERS","DELIVERYWORKERS", "ACCOUNTANT"));
 
 // Using Method Reference for cleaner, more modern readability
         Set<Role> roleEnums = roles.stream()
-                .map(r -> Role.valueOf(r.toUpperCase().trim())) // 👈 Cleaner lookup mapping style
+                .map(r -> Role.valueOf(r.toUpperCase().trim()))
                 .collect(Collectors.toSet());
 
         List<User> users = userRepository.findByRoleIn(roleEnums);
@@ -86,5 +86,58 @@ public class EmployeeService {
                         .role(user.getRole().name())
                         .email(user.getEmail()).build()
                 ).toList();
+    }
+
+    @Transactional
+    public User editingEmployee(Long id, EmployeeRequestDTO employeeRequestDTO) {
+        if (employeeRequestDTO.getUsername().isEmpty() &&
+                employeeRequestDTO.getPassword().isEmpty() &&
+                employeeRequestDTO.getEmail().isEmpty() &&
+                employeeRequestDTO.getPhone().isEmpty() &&
+                employeeRequestDTO.getAddress().isEmpty() &&
+                employeeRequestDTO.getRole().isEmpty() &&
+                employeeRequestDTO.getPosition().isEmpty()
+        ) {
+            throw new RuntimeException("Error: All fields must be completely filled out.");
+        }
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Employee not found with id: " + id));
+
+        // Update fields if provided
+        if (employeeRequestDTO.getUsername() != null && !employeeRequestDTO.getUsername().isEmpty()) {
+            user.setUsername(employeeRequestDTO.getUsername());
+        }
+
+        if (employeeRequestDTO.getEmail() != null && !employeeRequestDTO.getEmail().isEmpty()) {
+            // Optional: Check if the new email belongs to another user
+            boolean emailExists = userRepository.existsByEmail(employeeRequestDTO.getEmail());
+            if (emailExists && !user.getEmail().equalsIgnoreCase(employeeRequestDTO.getEmail())) {
+                throw new RuntimeException("Email is already taken by another employee!");
+            }
+            user.setEmail(employeeRequestDTO.getEmail());
+        }
+
+        if (employeeRequestDTO.getPassword() != null && !employeeRequestDTO.getPassword().isEmpty()) {
+            user.setPassword(passwordEncoder.encode(employeeRequestDTO.getPassword()));
+        }
+
+        if (employeeRequestDTO.getPhone() != null && !employeeRequestDTO.getPhone().isEmpty()) {
+            user.setPhone(employeeRequestDTO.getPhone());
+        }
+
+        if (employeeRequestDTO.getAddress() != null && !employeeRequestDTO.getAddress().isEmpty()) {
+            user.setAddress(employeeRequestDTO.getAddress());
+        }
+
+        if (employeeRequestDTO.getRole() != null && !employeeRequestDTO.getRole().isEmpty()) {
+            user.setRole(Role.valueOf(employeeRequestDTO.getRole().toUpperCase().trim()));
+        }
+
+        if (employeeRequestDTO.getPosition() != null && !employeeRequestDTO.getPosition().isEmpty()) {
+            user.setPosition(employeeRequestDTO.getPosition());
+        }
+
+        return userRepository.save(user);
     }
 }

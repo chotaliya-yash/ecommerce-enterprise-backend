@@ -4,7 +4,7 @@ public enum Role {
     SUPERVISOR,
     MANAGER,
     DELIVERYWORKERS,
-    PACKWORKERS,
+    PACKAGEWORKERS,
     ACCOUNTANT,
     CUSTOMERS
 }

@@ -36,10 +36,17 @@ public class ProductService {
     @Autowired
     private CategoryRepository categoryRepository;
 
+    @Transactional
+    public long getTotalProductCount() {
+        return productRepository.count(); // Executes SELECT COUNT(*) FROM products
+    }
+
+    @Transactional
     public @Nullable Page<Product> AllProduct(Pageable pageable) {
         return (Page<Product>) productRepository.findAll(pageable.getSort());
     }
 
+    @Transactional
     public Product getProductById(Long id) {
         return productRepository.findById(id).orElse(null);
     }
@@ -121,10 +128,9 @@ public class ProductService {
 
     @Transactional
     public List<ProductDTO> prepareProduct(User user, List<Product> products) {
-        // 1. Safe Role Check (comparing enums directly is safer than .name() == .name())
+
         boolean isCustomer = user != null && user.getRole() == Role.CUSTOMERS;
 
-        // 2. Create a lookup map of ProductId -> CartItem for O(1) access
         Map<Long, CartItem> cartItemMap = new HashMap<>();
 
         if (isCustomer) {

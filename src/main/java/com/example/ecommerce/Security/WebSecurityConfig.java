@@ -51,8 +51,9 @@ public class WebSecurityConfig {
                         sessionConfig -> sessionConfig.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/user/card/**").hasRole("CUSTOMERS")
-                        .requestMatchers("/api/employee/**").hasRole("SUPERVISOR")
+                        .requestMatchers("/api/employee/**" , "/api/dashboard").hasRole("SUPERVISOR")
                         .requestMatchers(HttpMethod.GET, "/api/products/*/productimage").permitAll()
+                        .requestMatchers("/api/expenses/**" , "/api/account/dashboard").hasAnyRole("ACCOUNTANT", "SUPERVISOR")
                         .requestMatchers("/auth/**").permitAll()
                         .anyRequest()
                         .authenticated()

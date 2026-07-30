@@ -54,7 +54,6 @@ public class Order {
     @Column(nullable = false,  columnDefinition = "VARCHAR(255) DEFAULT 'Processing'")
     private String status;
 
-    // Mapped by the 'order' field inside the Payment entity
     @OneToOne(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private Payment payment;
 

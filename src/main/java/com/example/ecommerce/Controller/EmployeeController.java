@@ -38,4 +38,16 @@ public class EmployeeController {
             throw new RuntimeException(e);
         }
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<User> editingEmployee(
+            @PathVariable Long id ,
+            @RequestBody EmployeeRequestDTO employeeRequestDTO){
+        try{
+            User user = employeeService.editingEmployee(id , employeeRequestDTO);
+            return ResponseEntity.ok(user);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
 }

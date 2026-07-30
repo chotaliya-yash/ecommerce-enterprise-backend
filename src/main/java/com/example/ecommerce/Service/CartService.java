@@ -34,11 +34,11 @@ public class CartService {
 
     @Transactional
     public CartItem cartInsert(User user, AddToCartRequestDTO request) {
-        // 1. Fetch Product
+        // Fetch Product
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new RuntimeException("Product not found!"));
 
-        // 2. Fetch or create Cart
+        // Fetch or create Cart
         Cart cart = cartRepository.findByUser(user)
                 .orElseGet(() -> {
                     Cart newCart = new Cart();
@@ -46,7 +46,6 @@ public class CartService {
                     return cartRepository.save(newCart);
                 });
 
-        // 3. Check if this product is already in the cart
         Optional<CartItem> existingItemOpt = cart.getCartItems().stream()
                 .filter(item -> item.getProduct().getId().equals(product.getId()))
                 .findFirst();
@@ -65,7 +64,6 @@ public class CartService {
             cart.getCartItems().add(targetItem);
         }
 
-        // Saving parent cart cascades save/update to items
         Cart savedCart = cartRepository.save(cart);
 
         return savedCart.getCartItems().stream()
@@ -76,22 +74,18 @@ public class CartService {
 
     @Transactional
     public ResponseEntity<?> updateCartItemQuantity(Long cartItemId, Integer newQuantity) {
-        // 1. Validate that the quantity is valid
         if (newQuantity <= 0) {
             return ResponseEntity.badRequest().body("Quantity must be greater than 0");
         }
 
-        // 2. Find the existing cart item
         CartItem cartItem = cartItemRepository.findById(cartItemId)
                 .orElseThrow(() -> new RuntimeException("Cart item not found!"));
 
-        // 3. Update the quantity directly
         cartItem.setQuantity(newQuantity);
 
-        // 4. Save the item (No need to save the parent Cart since we are editing a leaf node)
         CartItem updatedItem = cartItemRepository.save(cartItem);
 
-        return ResponseEntity.ok(updatedItem);
+        return ResponseEntity.ok(updatedItem.getQuantity());
     }
 
     @Transactional
