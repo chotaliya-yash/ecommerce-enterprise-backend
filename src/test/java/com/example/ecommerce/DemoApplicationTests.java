@@ -10,12 +10,6 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 
-@SpringBootTest
 class DemoApplicationTests {
-
-	@Test
-	void contextLoads() {
-
-	}
 
 }

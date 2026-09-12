@@ -21,4 +21,5 @@ public class ProductDTO {
     private String brand;
     private Long cartItem;
     private Integer quantity;
+    private Integer reviews;
 }

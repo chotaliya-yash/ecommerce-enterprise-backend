@@ -172,6 +172,7 @@ public class ProductService {
                             .brand(product.getBrand())
                             .cartItem(matchedCartItem != null ? matchedCartItem.getId() : null)
                             .quantity(matchedCartItem != null ? matchedCartItem.getQuantity() : null)
+                            .reviews(product.getReviews().size())
                             .build();
                 })
                 .toList();

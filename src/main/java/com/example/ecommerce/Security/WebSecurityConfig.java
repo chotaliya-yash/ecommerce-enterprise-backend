@@ -1,6 +1,5 @@
 package com.example.ecommerce.Security;
 
-
 import com.example.ecommerce.model.type.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,12 +50,16 @@ public class WebSecurityConfig {
                         sessionConfig -> sessionConfig.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/user/card/**").hasRole("CUSTOMERS")
+                        .requestMatchers(HttpMethod.POST ,"/api/reviews").hasRole("CUSTOMERS")
                         .requestMatchers("/api/employee/**" , "/api/dashboard").hasRole("SUPERVISOR")
-                        .requestMatchers(HttpMethod.GET, "/api/products/*/productimage").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/products/*/productimage" , "/api/reviews/product/**").permitAll()
                         .requestMatchers("/api/expenses/**" , "/api/account/dashboard").hasAnyRole("ACCOUNTANT", "SUPERVISOR")
                         .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/p").permitAll()
                         .anyRequest()
                         .authenticated()
+
+
                 )
                 .addFilterBefore(jwtAuthFilter , UsernamePasswordAuthenticationFilter.class);
         return httpSecurity.build();
