@@ -8,6 +8,9 @@ import com.example.ecommerce.model.User;
 import com.example.ecommerce.model.type.Role;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +27,10 @@ public class EmployeeService {
     private PasswordEncoder passwordEncoder;
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "employees", allEntries = true),
+            @CacheEvict(value = "dashboard", allEntries = true)
+    })
     public User createEmployee(EmployeeRequestDTO employeeRequestDTO) {
         if(employeeRequestDTO.getUsername().isEmpty() &&
                 employeeRequestDTO.getPassword().isEmpty() &&
@@ -58,6 +65,7 @@ public class EmployeeService {
     }
 
     @Transactional
+    @Cacheable(value = "employees")
     public List<EmployeeResponeDTO> employeesDetails() {
 
         List<String> roles = new ArrayList<>(List.of("SUPERVISOR", "MANAGER", "PACKAGEWORKERS","DELIVERYWORKERS", "ACCOUNTANT"));
@@ -89,6 +97,7 @@ public class EmployeeService {
     }
 
     @Transactional
+    @CacheEvict(value = "employees", allEntries = true)
     public User editingEmployee(Long id, EmployeeRequestDTO employeeRequestDTO) {
         if (employeeRequestDTO.getUsername().isEmpty() &&
                 employeeRequestDTO.getPassword().isEmpty() &&

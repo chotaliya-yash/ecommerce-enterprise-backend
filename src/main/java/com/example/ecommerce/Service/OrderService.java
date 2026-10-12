@@ -8,6 +8,10 @@ import com.example.ecommerce.dto.*;
 import com.example.ecommerce.model.*;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -30,6 +34,15 @@ public class OrderService {
     private CartItemRepository cartItemRepository;
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "user_orders", key = "#user.id"),
+            @CacheEvict(value = "user_cart", key = "#user.id"),
+            @CacheEvict(value = "orders_by_status", allEntries = true),
+            @CacheEvict(value = "products", allEntries = true),
+            @CacheEvict(value = "product", allEntries = true),
+            @CacheEvict(value = "dashboard", allEntries = true),
+            @CacheEvict(value = "account_dashboard", allEntries = true)
+    })
     public Order createOrder(User user, OrderRequestDTO orderRequest) {
         ShippingAddressDTO shipping = orderRequest.getShippingAddressDTO();
         List<ProductDTO> items = orderRequest.getProductDTO();
@@ -103,6 +116,10 @@ public class OrderService {
     }
 
     @Transactional
+    @Cacheable(
+            value = "user_orders",
+            key = "#user.id"
+    )
     public List<Order> getOrdersForUser(User user) {
         List<Order> userOrders = orderRepository.findByUserWithDetails(user);
         return userOrders;
@@ -138,11 +155,16 @@ public class OrderService {
                 .toList();
     }
 
+    @Cacheable(
+            value = "orders_by_status",
+            key = "{#status, #pageable.pageNumber, #pageable.pageSize, #pageable.sort.toString()}"
+    )
     @Transactional
     public List<Order> getOrderByStatus(String status , Pageable pageable) {
         List<Order> orders = orderRepository.findByStatus(status, pageable);
         return orders;
     }
+
 
     @Transactional
     public List<OrderResponeDTO> prepareOrderWithMaskforPACKAGEWORKERS(List<Order> orders) {
@@ -181,7 +203,19 @@ public class OrderService {
         return name.substring(0, l/2)+str;
     }
 
+
     @Transactional
+    @Caching(
+            put = {
+                    @CachePut(value = "orders", key = "#id", unless = "#result == null")
+            },
+            evict = {
+                    @CacheEvict(value = "orders_by_status", allEntries = true),
+                    @CacheEvict(value = "user_orders", key = "#result.user.id", condition = "#result != null"),
+                    @CacheEvict(value = "dashboard", allEntries = true),
+                    @CacheEvict(value = "account_dashboard", allEntries = true)
+            }
+    )
     public Order updateStatus(Long id, String status) {
         Order order = orderRepository.findById(id).orElseThrow(() -> new RuntimeException("order is not Found!"));
 
@@ -207,6 +241,11 @@ public class OrderService {
     }
 
     @Transactional
+    @Cacheable(
+            value = "orders",
+            key = "#orderId",
+            unless = "#result == null"
+    )
     public Order findOrder(Long orderId) {
         return orderRepository.findById(orderId).orElseThrow(() -> new RuntimeException("Order not Found!"));
     }

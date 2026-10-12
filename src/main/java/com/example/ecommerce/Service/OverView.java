@@ -3,6 +3,7 @@ package com.example.ecommerce.Service;
 import com.example.ecommerce.dto.DashBoardDTO;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +27,7 @@ public class OverView {
 
     @PreAuthorize("hasRole('SUPERVISOR')")
     @Transactional
+    @Cacheable(value = "dashboard")
     public DashBoardDTO dashBoard() {
 
         List<Object[]> Result = orderService.getOrderStatusCount();

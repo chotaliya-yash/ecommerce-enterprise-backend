@@ -8,6 +8,7 @@ import com.example.ecommerce.dto.ProductDTO;
 import com.example.ecommerce.model.Product;
 import com.example.ecommerce.model.User;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 
 @RestController
@@ -35,11 +37,13 @@ public class ProductController {
 
     @GetMapping("/")
     public ResponseEntity<List<ProductDTO>> getAllProducts() {
-        List<Product> products = productRepository.findAll();
+        List<ProductDTO> baseProducts = productService.getAllBaseProducts();
 
-        User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        List<ProductDTO> productDTOS = productService.prepareProduct(user , products);
+        Object principal = SecurityContextHolder.getContext().getAuthentication() != null
+                ? SecurityContextHolder.getContext().getAuthentication().getPrincipal() : null;
+        User user = (principal instanceof User) ? (User) principal : null;
 
+        List<ProductDTO> productDTOS = productService.enrichProductsWithUserCart(user, baseProducts);
         return ResponseEntity.ok(productDTOS);
     }
 
@@ -48,8 +52,10 @@ public class ProductController {
     @GetMapping("/{id}")
     public ResponseEntity<Product> getProductById(@PathVariable Long id) {
         System.out.println("Product fetch : " + id);
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found with id: " + id));
+        Product product = productService.getProductById(id);
+        if (product == null) {
+            throw new RuntimeException("Product not found with id: " + id);
+        }
         return ResponseEntity.ok(product);
     }
 
@@ -57,12 +63,11 @@ public class ProductController {
     public ResponseEntity<byte[]> getProductImage(@PathVariable Long id){
         System.out.println("Image fetch : " + id);
         Product product = productService.ProductById(id);
-        if(product == null) return ResponseEntity.notFound().build();
-
-        if(product.getImageData() == null) return ResponseEntity.notFound().build();
+        if(product == null || product.getImageData() == null) return ResponseEntity.notFound().build();
 
         byte[] imageFile = product.getImageData();
         return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(24)).cachePublic().mustRevalidate())
                 .contentType(MediaType.valueOf(product.getContentType()))
                 .body(imageFile);
     }
@@ -110,10 +115,7 @@ public class ProductController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('SUPERVISOR')")
     public ResponseEntity<String> deleteProduct(@PathVariable Long id) {
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found with id: " + id));
-
-        productRepository.delete(product);
+        productService.deleteProduct(id);
         return ResponseEntity.ok("Product deleted successfully with id: " + id);
     }
 }

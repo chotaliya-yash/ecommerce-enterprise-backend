@@ -12,6 +12,8 @@ import com.example.ecommerce.model.User;
 import jakarta.transaction.Transactional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -33,6 +35,7 @@ public class CartService {
     private ProductRepository productRepository;
 
     @Transactional
+    @CacheEvict(value = "user_cart", key = "#user.id")
     public CartItem cartInsert(User user, AddToCartRequestDTO request) {
         // Fetch Product
         Product product = productRepository.findById(request.getProductId())
@@ -73,6 +76,7 @@ public class CartService {
     }
 
     @Transactional
+    @CacheEvict(value = "user_cart", allEntries = true)
     public ResponseEntity<?> updateCartItemQuantity(Long cartItemId, Integer newQuantity) {
         if (newQuantity <= 0) {
             return ResponseEntity.badRequest().body("Quantity must be greater than 0");
@@ -89,6 +93,7 @@ public class CartService {
     }
 
     @Transactional
+    @CacheEvict(value = "user_cart", allEntries = true)
     public String CartItemDelete(Long itemId) {
         CartItem cartItem = cartItemRepository.findById(itemId)
                 .orElseThrow(() -> new RuntimeException("Cart Product not fount!"));
@@ -98,6 +103,7 @@ public class CartService {
     }
 
     @Transactional
+    @Cacheable(value = "user_cart", key = "#user.id")
     public List<ProductDTO> getCart(User user) {
         Cart cart = cartRepository.findByUser(user)
                 .orElseThrow(() -> new RuntimeException("Your cart is empty"));

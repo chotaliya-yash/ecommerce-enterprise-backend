@@ -6,6 +6,8 @@ import com.example.ecommerce.model.ExpenseRecord;
 import com.example.ecommerce.model.User;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.nio.file.AccessDeniedException;
@@ -18,6 +20,7 @@ public class ExpenseRecordService {
     private ExpenseRecordRepository expenseRecordRepository;
 
     @Transactional
+    @CacheEvict(value = "expenses", allEntries = true)
     public ExpenseRecord createExpense(User user, RequestExpenseDTO requestExpenseDTO) {
         ExpenseRecord expenseRecord = ExpenseRecord.builder()
                 .title(requestExpenseDTO.getTitle())
@@ -32,11 +35,13 @@ public class ExpenseRecordService {
     }
 
     @Transactional
+    @Cacheable(value = "expenses")
     public List<ExpenseRecord> getAllExpense() {
         return expenseRecordRepository.findAll();
     }
 
     @Transactional
+    @CacheEvict(value = "expenses", allEntries = true)
     public Boolean removeExpense(Long id) {
         if (id == null) {
             throw new RuntimeException("id is missing!");
@@ -51,6 +56,7 @@ public class ExpenseRecordService {
     }
 
     @Transactional
+    @CacheEvict(value = "expenses", allEntries = true)
     public ExpenseRecord updateExpense(Long id, User user, RequestExpenseDTO requestExpenseDTO) throws AccessDeniedException {
         if (id == null) {
             throw new IllegalArgumentException("Expense ID is required");

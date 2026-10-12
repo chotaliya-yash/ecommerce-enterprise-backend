@@ -5,6 +5,7 @@ import com.example.ecommerce.dto.LoginRequestDto;
 import com.example.ecommerce.dto.LoginResposeDto;
 import com.example.ecommerce.dto.SignupRequestDto;
 import com.example.ecommerce.dto.SignupResposeDto;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,7 +20,7 @@ public class LoginAndSIgn {
     AuthService authService;
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResposeDto> login(@RequestBody LoginRequestDto loginRequestDto){
+    public ResponseEntity<?> login(@RequestBody LoginRequestDto loginRequestDto){
         System.out.println(loginRequestDto);
         return ResponseEntity.ok(authService.login(loginRequestDto));
     }

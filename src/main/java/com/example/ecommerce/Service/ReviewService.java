@@ -11,6 +11,10 @@ import com.example.ecommerce.model.Review;
 import com.example.ecommerce.model.User;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +33,17 @@ public class ReviewService {
 
     // SAVE API Logic
     @Transactional
+    @Caching(
+            put = {
+                    @CachePut(value = "reviews", key = "#result.id", unless = "#result == null")
+            },
+            evict = {
+                    @CacheEvict(value = "Review_by_Product", allEntries = true),
+                    @CacheEvict(value = "all_reviews", allEntries = true),
+                    @CacheEvict(value = "products", allEntries = true),
+                    @CacheEvict(value = "product", key = "#dto.productId")
+            }
+    )
     public ReviewResponseDTO createReview(CreateReviewRequestDTO dto) {
         // Fetch connected Product
         Product product = productRepository.findById(dto.getProductId())
@@ -52,6 +67,10 @@ public class ReviewService {
 
     // FETCH API Logic (Paginated)
     @Transactional
+    @Cacheable(
+            value = "Review_by_Product",
+            key = "{#productId, #page, #size, #sortBy, #sortDir}"
+    )
     public Page<ReviewResponseDTO> getReviewsByProductId(Long productId, int page, int size, String sortBy, String sortDir) {
         Sort sort = sortDir.equalsIgnoreCase("asc") ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
         Pageable pageable = PageRequest.of(page, size, sort);
@@ -78,6 +97,14 @@ public class ReviewService {
     }
 
     @Transactional
+    @Caching(
+            evict = {
+                    @CacheEvict(value = "Review_by_Product", allEntries = true),
+                    @CacheEvict(value = "all_reviews", allEntries = true),
+                    @CacheEvict(value = "products", allEntries = true),
+                    @CacheEvict(value = "product", allEntries = true)
+            }
+    )
     public void deleteReview(Long id) {
         Review review = reviewRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Review not found with id: " + id));
@@ -86,6 +113,10 @@ public class ReviewService {
     }
 
     @Transactional
+    @Cacheable(
+            value = "all_reviews",
+            key = "{#search, #page, #size, #sortBy, #sortDir}"
+    )
     public Page<ReviewResponseDTO> getAllReviews(String search, int page, int size, String sortBy, String sortDir) {
         Sort sort = sortDir.equalsIgnoreCase("asc") ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
         Pageable pageable = PageRequest.of(page, size, sort);
@@ -95,6 +126,14 @@ public class ReviewService {
     }
 
     @Transactional
+    @Caching(
+            evict = {
+                    @CacheEvict(value = "Review_by_Product", allEntries = true),
+                    @CacheEvict(value = "all_reviews", allEntries = true),
+                    @CacheEvict(value = "products", allEntries = true),
+                    @CacheEvict(value = "product", allEntries = true)
+            }
+    )
     public void deleteMultipleReviews(List<Long> ids) {
         reviewRepository.deleteAllByIdInBatch(ids);
     }

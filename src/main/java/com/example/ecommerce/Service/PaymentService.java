@@ -4,6 +4,7 @@ import com.example.ecommerce.Repo.PaymentRepository;
 import com.example.ecommerce.dto.MonthAndAmount;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -50,6 +51,7 @@ public class PaymentService {
     }
 
     @Transactional
+    @Cacheable(value = "account_dashboard")
     public List<MonthAndAmount> getFromTODateOrder(List<List<LocalDateTime>> months) {
         List<MonthAndAmount> data = new ArrayList<>();
 
