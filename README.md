@@ -24,6 +24,7 @@ The platform provides complete domain management for online retail operations: p
   - [Configuration](#configuration)
   - [Build and Run](#build-and-run)
 - [Caching Strategy](#-caching-strategy)
+- [Showcase & Screenshots Gallery](screenshots/README.md)
 
 ---
 
@@ -345,3 +346,16 @@ The backend implements an in-memory caching layer (`spring-boot-starter-cache`) 
   - Adding stock or placing orders refreshes inventory and order queues immediately.
   - Category and review updates clear respective dependent catalog views.
 - **Cache Health**: Supervisory endpoints at `/api/cache/**` allow live monitoring and on-demand cache flushing.
+
+---
+
+## 📸 Showcase & Visual Demonstrations
+| Customer Storefront | Supervisor Analytics Dashboard |
+| :---: | :---: |
+| ![Storefront Home](<screenshots/USER - Home Page.png>) | ![Supervisor Dashboard](<screenshots/ADMIN - dashboard.png>) |
+
+| Transactional Checkout | Packaging Station (PII Masking) |
+| :---: | :---: |
+| ![Order Checkout](<screenshots/USER - Order Page & Checkout.png>) | ![Packaging Station](<screenshots/ADMIN - Package Preparation Station.png>) |
+
+👉 **Explore the complete visual walkthrough across all user roles in the [Screenshots & Showcase Gallery](screenshots/README.md).**
