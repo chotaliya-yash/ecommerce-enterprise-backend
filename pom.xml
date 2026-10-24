@@ -9,10 +9,10 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.example</groupId>
-	<artifactId>demo</artifactId>
+	<artifactId>e-commerce-java-backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<name>e-commerce-java-backend</name>
+	<description>E-Commerce Java Backend REST API</description>
 	<url/>
 	<licenses>
 		<license/>
@@ -120,7 +120,7 @@
 	</dependencies>
 
 	<build>
-		<finalName>demo-app</finalName>
+		<finalName>e-commerce-java-backend</finalName>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
