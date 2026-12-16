@@ -298,11 +298,19 @@ erDiagram
 - **Git**
 
 ### Database Setup
-1. Connect to PostgreSQL via `psql` or pgAdmin:
+1. Start PostgreSQL on `localhost:5432` and connect via `psql` or pgAdmin.
+2. Create the database:
    ```sql
    CREATE DATABASE ecommerce_db;
    ```
-2. Confirm the database credentials match `src/main/resources/application.properties`:
+3. Restore the included database backup from `database/DB - E-COMMERCE ENTERPRISE PLATFORM.sql`:
+   - **Using pgAdmin**: Right-click `ecommerce_db` &rarr; **Restore...** (or open Query Tool if plain SQL) and select `database/DB - E-COMMERCE ENTERPRISE PLATFORM.sql`.
+   - **Using CLI**:
+     ```bash
+     pg_restore -U postgres -d ecommerce_db "database/DB - E-COMMERCE ENTERPRISE PLATFORM.sql"
+     ```
+     *(If your PostgreSQL client treats it as plain SQL, use `psql -U postgres -d ecommerce_db -f "database/DB - E-COMMERCE ENTERPRISE PLATFORM.sql"` instead.)*
+4. Confirm the database credentials match `src/main/resources/application.properties`:
    ```properties
    spring.datasource.url=jdbc:postgresql://localhost:5432/ecommerce_db
    spring.datasource.username=postgres
@@ -313,25 +321,41 @@ erDiagram
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/your-username/ecommerce-backend.git
-   cd ecommerce-backend
+   git clone https://github.com/chotaliya-yash/ecommerce-enterprise-backend.git
+   cd ecommerce-enterprise-backend
    ```
 
 2. **Build the application**:
    ```bash
    ./mvnw clean compile
    ```
+   *(On Windows Command Prompt or PowerShell, use `.\mvnw.cmd clean compile`.)*
 
 3. **Start the server**:
    ```bash
    ./mvnw spring-boot:run
    ```
-   *(On Windows Command Prompt or PowerShell, use `.\mvnw.cmd spring-boot:run`)*
+   *(On Windows Command Prompt or PowerShell, use `.\mvnw.cmd spring-boot:run`.)*
+
+   Alternatively, open the backend root folder in **IntelliJ IDEA**, wait for Maven (`pom.xml`) dependencies to sync, and run the main `@SpringBootApplication` class.
 
 4. **Verify startup**:
-   The application will start on port `8080`.
+   The application will start on port `8080` (`http://localhost:8080/`).
    - Access Swagger UI: [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
    - API Docs: [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
+
+### Running with Docker Compose (Optional)
+A `Dockerfile` and `docker-compose.yml` are included to spin up PostgreSQL and the Spring Boot backend together:
+```bash
+docker compose up --build
+```
+Note: `docker-compose.yml` maps the backend to port `8090` (`8090:8080`) and PostgreSQL to `5433` (`5433:5432`), while the React frontend defaults to `http://localhost:8080` for API requests.
+
+### Running with the Frontend
+This backend pairs with the separate **React + Vite Frontend** repository:
+1. Start PostgreSQL (`ecommerce_db`) and this Spring Boot backend on `http://localhost:8080`.
+2. In the frontend folder, install dependencies (`npm ci`) and start the dev server (`npm run dev`).
+3. Open `http://localhost:5173/` for the customer storefront or `http://localhost:5173/admin/login` for staff/admin access.
 
 ---
 
